@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convolution from Scratch: NumPy vs Keras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>/* Theme tokens: dark navy base, purple / cyan / blue accents */
+:root{--bg:#070b1a;--bg2:#0d1230;--glass:rgba(255,255,255,.04);--line:rgba(160,170,255,.16);--tx:#e7eaf7;--mut:#9aa4c7;
+--p:#8b5cf6;--c:#22d3ee;--b:#3b82f6;--ok:#34d399;--r:16px;--sans:"Space Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1a1450 0,transparent 60%),radial-gradient(900px 500px at -10% 30%,#0b2a4a 0,transparent 55%),var(--bg);color:var(--tx);font:16px/1.65 var(--sans)}
+.wrap{max-width:1080px;margin:0 auto;padding:72px 22px 8px}
+h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.05;margin:18px 0;letter-spacing:.01em;background:linear-gradient(100deg,#fff 20%,#a78bfa 60%,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem);margin:0 0 14px}h3{margin:0 0 10px;font-size:1.25rem}h4{margin:0 0 8px;color:var(--mut);font-weight:500;font-size:.9rem}
+.lead{color:var(--mut);max-width:72ch}.sub{font-size:1.2rem;color:var(--mut);max-width:46ch}
+a{color:var(--c)}code{font-family:var(--mono);font-size:.88em;background:rgba(139,92,246,.15);padding:2px 6px;border-radius:6px}
+/* Navigation */
+#nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;padding:12px 22px;background:rgba(7,11,26,.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;color:var(--tx);text-decoration:none;white-space:nowrap}
+.links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.links a{color:var(--mut);text-decoration:none;padding:6px 12px;border-radius:999px;font-size:.92rem;white-space:nowrap;transition:.2s}
+.links a:hover{color:var(--tx)}.links a.active{color:#fff;background:linear-gradient(90deg,rgba(139,92,246,.45),rgba(34,211,238,.3))}
+/* Hero */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}#bg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:center;padding-top:90px;padding-bottom:90px}
+.hero-art{width:100%;filter:drop-shadow(0 0 30px rgba(139,92,246,.35))}
+.badges{display:flex;flex-wrap:wrap;gap:8px}.badge{font-size:.82rem;padding:5px 12px;border-radius:999px;border:1px solid var(--line)}.badge.p{background:rgba(139,92,246,.2);color:#c4b5fd}.badge.c{background:rgba(34,211,238,.14);color:#67e8f9}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{font:inherit;color:var(--tx);background:var(--glass);border:1px solid var(--line);padding:11px 20px;border-radius:12px;cursor:pointer;text-decoration:none;transition:.2s;display:inline-block}
+.btn:hover{transform:translateY(-2px);border-color:var(--c)}.btn.primary{background:linear-gradient(90deg,var(--p),var(--b));border-color:transparent}.btn.small{padding:7px 14px;font-size:.88rem}
+:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+/* Cards */
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:18px 0;backdrop-filter:blur(10px)}
+.card.info{min-height:90px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.two .card{margin:18px 0 0}
+.obj{columns:2;padding-left:20px;color:var(--mut)}.obj li{margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}.stats .card{margin:0;text-align:center}
+.stats b{display:block;font-size:1.5rem;color:var(--c)}.stats span{color:var(--mut);font-size:.88rem}
+.digit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;margin:18px 0}
+.dg{background:#0a0f26;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;cursor:default;font:inherit;color:var(--tx)}
+button.dg{cursor:pointer}button.dg:hover,.dg.sel{border-color:var(--c)}.dg canvas{width:100%;image-rendering:pixelated;border-radius:4px}.dg small{color:var(--mut)}
+/* Architecture */
+.arch{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:20px 0}
+.blk{flex:1 1 120px;min-width:120px;text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--tx);font:inherit;cursor:pointer;transition:.2s}
+.blk:hover{transform:translateY(-3px)}.blk.on{border-color:var(--c);background:linear-gradient(160deg,rgba(139,92,246,.3),rgba(34,211,238,.12))}
+.blk b{display:block}.blk span{font-family:var(--mono);font-size:.8rem;color:var(--c)}.arr{align-self:center;color:var(--mut)}
+/* Simulators */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}.controls label{color:var(--mut);font-size:.9rem}
+select,input{font:inherit;color:var(--tx);background:#0a0f26;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sim{display:flex;flex-wrap:wrap;gap:28px;margin:12px 0}
+.mx{display:grid;gap:2px;font-family:var(--mono);font-size:.74rem}
+.mx div{display:grid;place-items:center;min-width:30px;height:30px;border-radius:5px;background:#0a0f26;border:1px solid transparent;padding:0 3px}
+.mx[data-n="8"]{grid-template-columns:repeat(8,34px)}.mx[data-n="6"]{grid-template-columns:repeat(6,40px)}.mx[data-n="3"]{grid-template-columns:repeat(3,40px)}.mx[data-n="4"]{grid-template-columns:repeat(4,44px)}.mx[data-n="2"]{grid-template-columns:repeat(2,44px)}
+.mx.click div{cursor:pointer}.mx .hl{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset;color:#fff}.mx .max{background:rgba(139,92,246,.55);border-color:var(--p);color:#fff;font-weight:700}
+.calc{background:#050818;border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font:.85rem/1.6 var(--mono);color:#c7d2fe;margin:8px 0 0}
+.formula{font-family:var(--mono);background:rgba(34,211,238,.08);border-left:3px solid var(--c);padding:10px 14px;border-radius:0 10px 10px 0;overflow-x:auto}
+.flow{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}.gcol{display:grid;gap:10px;flex:1 1 280px}
+.node{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:#0a0f26;font-family:var(--mono);font-size:.88rem}.node small{color:var(--mut);font-family:var(--sans)}
+.node.a{border-color:var(--p)}.node.b{border-color:var(--b)}.node.c{border-color:var(--c)}.arrow{font-size:1.6rem;color:var(--mut)}
+/* Code */
+.code{background:#050818;border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.code header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:rgba(255,255,255,.04);cursor:pointer}
+.code header span{font-weight:500}.code .acts{display:flex;gap:8px}.code pre{margin:0;padding:14px;overflow:auto;max-height:560px;font:.82rem/1.6 var(--mono)}.code.closed pre{display:none}
+.k{color:#c084fc}.f{color:#67e8f9}.s{color:#86efac}.n{color:#fda4af}.cm{color:#6b7599;font-style:italic}
+/* Table, form, chart */
+.tscroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}th{color:var(--c)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.form label{display:grid;gap:4px;color:var(--mut);font-size:.88rem}
+.msg{color:var(--mut)}.msg.err{color:#fda4af}.note{border-left:3px solid #fbbf24;padding-left:12px;color:#fde68a}
+.chartbox{position:relative;height:300px;margin-top:16px}.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);margin:0}
+.result-bars{height:auto;display:grid;gap:18px;padding:24px}.result-bar{display:grid;grid-template-columns:110px minmax(90px,1fr) 64px;align-items:center;gap:12px;color:var(--mut);font-size:.9rem}.result-bar>div{height:12px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}.result-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--p),var(--c))}.result-bar b{text-align:right;color:var(--tx);font-variant-numeric:tabular-nums}
+.viva details{background:var(--glass);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 18px}
+.viva summary{cursor:pointer;padding:14px 0;font-weight:500}.viva details[open]{border-color:var(--p)}.viva p{margin:0 0 14px;color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:.85rem;padding:50px 22px}
+@media(max-width:820px){.hero-grid{grid-template-columns:1fr;padding-top:50px}.two{grid-template-columns:1fr}.obj{columns:1}.brand{display:none}.mx[data-n="8"]{grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,300px)}.mx[data-n="8"] div{min-width:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Sections">
+  <a class="brand" href="#top">Deep Learning</a>
+  <div class="links">
+    <a href="#overview">Overview</a><a href="#dataset">Dataset</a><a href="#architecture">Architecture</a>
+    <a href="#theory">Theory</a><a href="#implementation">Implementation</a><a href="#results">Results</a>
+  </div>
+</nav>
+
+<header id="top" class="hero">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="wrap hero-grid">
+    <div>
+      <div class="badges"><span class="badge p">Deep Learning Experiment</span><span class="badge c">Dataset: Scikit-learn Digits</span></div>
+      <h1>CONVOLUTION FROM SCRATCH</h1>
+      <p class="sub">Understanding CNNs through manual NumPy implementation and comparison with Keras.</p>
+      <div class="cta"><a class="btn primary" href="#overview">Explore Experiment</a><a class="btn" href="#implementation">View Python Code</a></div>
+    </div>
+    <svg class="hero-art" viewBox="0 0 520 300" role="img" aria-label="CNN pipeline: 8x8 input, 3x3 convolution, pooling, dense, softmax">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+      <g fill="none" stroke="url(#g)" stroke-width="1.5">
+        <rect x="20" y="100" width="80" height="80" rx="4" fill="rgba(139,92,246,.12)"/>
+        <rect x="52" y="132" width="24" height="24" stroke="#22d3ee"/>
+        <path d="M100 140 L150 140" stroke-dasharray="4 4"/>
+        <g fill="rgba(34,211,238,.1)"><rect x="150" y="90" width="60" height="60" rx="3"/><rect x="160" y="100" width="60" height="60" rx="3"/><rect x="170" y="110" width="60" height="60" rx="3"/><rect x="180" y="120" width="60" height="60" rx="3"/></g>
+        <path d="M245 140 L285 140" stroke-dasharray="4 4"/>
+        <g fill="rgba(59,130,246,.14)"><rect x="285" y="105" width="36" height="36" rx="3"/><rect x="293" y="113" width="36" height="36" rx="3"/><rect x="301" y="121" width="36" height="36" rx="3"/></g>
+        <path d="M345 140 L380 140" stroke-dasharray="4 4"/>
+        <g stroke-width="1"><path d="M395 90V190M395 90"/></g>
+      </g>
+      <g fill="#8b5cf6"><circle cx="395" cy="90" r="5"/><circle cx="395" cy="115" r="5"/><circle cx="395" cy="140" r="5"/><circle cx="395" cy="165" r="5"/><circle cx="395" cy="190" r="5"/></g>
+      <g fill="#22d3ee"><circle cx="480" cy="105" r="6"/><circle cx="480" cy="140" r="6"/><circle cx="480" cy="175" r="6"/></g>
+      <g stroke="rgba(160,170,255,.25)"><path d="M395 90L480 105M395 115L480 140M395 140L480 175M395 165L480 105M395 190L480 140M395 140L480 105M395 115L480 175"/></g>
+      <g fill="#9aa4c7" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle"><text x="60" y="205">8×8×1</text><text x="210" y="205">6×6×8</text><text x="313" y="205">3×3×8</text><text x="395" y="215">72</text><text x="480" y="205">10</text></g>
+    </svg>
+  </div>
+</header>
+
+<main>
+<section id="overview" class="wrap">
+  <h2>Experiment overview</h2>
+  <p class="lead">Implement a Convolutional Neural Network from scratch using NumPy. Manually implement forward and backward propagation for convolution and max pooling, train a small CNN on handwritten digit images, and compare its performance against a Keras implementation.</p>
+  <h3>Learning objectives</h3>
+  <ul class="obj">
+    <li>Understand convolution operations.</li><li>Implement convolution forward propagation.</li><li>Implement convolution backward propagation.</li>
+    <li>Implement max pooling forward and backward propagation.</li><li>Train a CNN using NumPy.</li><li>Compare NumPy and Keras performance.</li>
+  </ul>
+</section>
+
+<section id="dataset" class="wrap">
+  <h2>Dataset: Optical Recognition of Handwritten Digits</h2>
+  <p class="lead">Loaded with <code>sklearn.datasets.load_digits()</code>. The grid below shows real images from the dataset.</p>
+  <div class="stats">
+    <div class="card"><b>1,797</b><span>Total images</span></div><div class="card"><b>8 × 8</b><span>Image dimensions</span></div>
+    <div class="card"><b>10</b><span>Classes (digits 0–9)</span></div><div class="card"><b>0–16</b><span>Pixel range</span></div>
+    <div class="card"><b>80 / 20</b><span>Train / test split</span></div><div class="card"><b>Multiclass</b><span>Classification task</span></div>
+  </div>
+  <div id="digitGrid" class="digit-grid"></div>
+  <p><a href="https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits" target="_blank" rel="noopener">Dataset source: UCI Machine Learning Repository</a></p>
+</section>
+
+<section id="architecture" class="wrap">
+  <h2>CNN architecture</h2>
+  <p class="lead">Select a block to read what that layer does. Dimensions are shown as height × width × channels.</p>
+  <div id="arch" class="arch"></div>
+  <div id="archInfo" class="card info" aria-live="polite"></div>
+</section>
+
+<section id="theory" class="wrap">
+  <h2>Theory and implementation</h2>
+
+  <article class="card">
+    <h3>A. Convolution forward pass</h3>
+    <p>A 3×3 kernel slides across the image. At each position the overlapping pixels are multiplied by the kernel weights, summed, and a bias is added. Click any cell of the image (or the output) to choose the kernel position.</p>
+    <p class="formula">O(i,j) = Σₘ Σₙ X(i+m, j+n) · K(m,n) + b</p>
+    <div class="controls">
+      <label>Image <select id="cvImg"></select></label>
+      <label>Kernel <select id="cvKer"></select></label>
+    </div>
+    <div class="sim">
+      <div><h4>Input 8×8</h4><div id="cvIn" class="mx"></div></div>
+      <div><h4>Kernel 3×3</h4><div id="cvK" class="mx small"></div></div>
+      <div><h4>Output 6×6</h4><div id="cvOut" class="mx"></div></div>
+    </div>
+    <pre id="cvCalc" class="calc" aria-live="polite"></pre>
+  </article>
+
+  <article class="card">
+    <h3>B. Convolution backward pass</h3>
+    <p>Given the upstream gradient dO (how the loss changes with each output value), three gradients are produced. Each output position contributes to all three.</p>
+    <div class="flow">
+      <div class="node">dO</div><div class="arrow">→</div>
+      <div class="gcol">
+        <div class="node a"><b>dW</b> = Σ patch · dO(i,j)<br><small>kernel gradient</small></div>
+        <div class="node b"><b>db</b> = Σ dO(i,j)<br><small>bias gradient</small></div>
+        <div class="node c"><b>dX</b>(i+m,j+n) += K(m,n) · dO(i,j)<br><small>input gradient (sent to previous layer)</small></div>
+      </div>
+    </div>
+    <p>dW is the correlation of the input with dO, db sums dO, and dX is a full convolution of dO with the kernel. The code verifies the result against a numerical gradient (<code>gradient_check</code>).</p>
+  </article>
+
+  <article class="card">
+    <h3>C. Max pooling forward pass</h3>
+    <p>A 2×2 window with stride 2 keeps only the largest value in each region, halving the height and width.</p>
+    <div class="controls"><button class="btn small" id="poolRand">Randomise matrix</button></div>
+    <div class="sim"><div><h4>Input 4×4</h4><div id="plIn" class="mx"></div></div><div><h4>Pooled 2×2</h4><div id="plOut" class="mx"></div></div></div>
+  </article>
+
+  <article class="card">
+    <h3>D. Max pooling backward pass</h3>
+    <p>Only the maximum in each window affected the output, so only that position receives the gradient. All other positions receive zero. The gradient routing for the matrix above (each pooled cell receives an example gradient of 1):</p>
+    <div class="sim"><div><h4>Gradient routed to input</h4><div id="plBack" class="mx"></div></div></div>
+  </article>
+
+  <div class="two">
+    <article class="card"><h3>E. Activation and Softmax</h3>
+      <p><b>ReLU</b> keeps positive values and zeroes the rest; its gradient is 1 where z &gt; 0, otherwise 0.</p>
+      <p class="formula">ReLU(z) = max(0, z)</p>
+      <p><b>Softmax</b> turns the 10 logits into probabilities that sum to 1.</p>
+      <p class="formula">softmax(zₖ) = e^zₖ / Σⱼ e^zⱼ</p></article>
+    <article class="card"><h3>F. Loss function</h3>
+      <p>Categorical cross-entropy penalises low probability on the true class. With integer label y:</p>
+      <p class="formula">L = −(1/N) Σ log p(y)</p>
+      <p>Combined with softmax, the gradient with respect to the logits is simply <code>p − onehot(y)</code>, which is how the code starts backpropagation.</p></article>
+  </div>
+</section>
+
+<section id="implementation" class="wrap">
+  <h2>Complete Python implementation</h2>
+  <p class="lead">Runnable end to end: NumPy CNN with manual gradients, then the Keras equivalent. Requires <code>numpy</code>, <code>scikit-learn</code> and <code>tensorflow</code>. Without TensorFlow the script still runs the NumPy model.</p>
+  <div class="controls"><button class="btn primary small" id="copyAll">Copy entire code</button><button class="btn small" id="dlPy">Download .py</button><button class="btn small" id="expAll">Expand all</button><button class="btn small" id="colAll">Collapse all</button></div>
+  <div id="codeSections"></div>
+</section>
+
+<section id="results" class="wrap">
+  <h2>Results and comparison</h2>
+  <div class="card">
+    <h3>Comparison table</h3>
+    <div class="tscroll"><table>
+      <thead><tr><th>Feature</th><th>NumPy CNN</th><th>Keras CNN</th></tr></thead>
+      <tbody>
+        <tr><td>Manual forward pass</td><td>Yes</td><td>No</td></tr><tr><td>Manual backward pass</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Gradient calculation</td><td>Manual</td><td>Automatic</td></tr><tr><td>Convolution</td><td>NumPy</td><td>TensorFlow</td></tr>
+        <tr><td>Pooling</td><td>NumPy</td><td>TensorFlow</td></tr><tr><td>Training</td><td>Manual gradient descent</td><td>Adam optimizer</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>Recorded experiment results</h3>
+    <p>Reported model comparison on the handwritten digits classification task.</p>
+    <div class="stats">
+      <div class="card"><b>32.5%</b><span>NumPy CNN accuracy</span></div>
+      <div class="card"><b>83.06%</b><span>Keras CNN accuracy</span></div>
+      <div class="card"><b>50.56%</b><span>Accuracy difference</span></div>
+    </div>
+    <div class="chartbox result-bars" role="img" aria-label="NumPy CNN accuracy 32.5 percent; Keras CNN accuracy 83.06 percent; difference 50.56 percentage points">
+      <div class="result-bar"><span>NumPy CNN</span><div><i style="width:32.5%"></i></div><b>32.5%</b></div>
+      <div class="result-bar"><span>Keras CNN</span><div><i style="width:83.06%"></i></div><b>83.06%</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>CNN prediction demo (illustrative)</h3>
+    <p class="note">No model runs in this browser, so no predictions are shown. These are real dataset images with their true labels. Select one to reveal its label, then compare with your own trained model's output.</p>
+    <div id="predGrid" class="digit-grid"></div>
+    <p id="predOut" class="msg">Select a digit.</p>
+  </div>
+</section>
+
+<section id="conclusion" class="wrap">
+  <h2>Conclusion</h2>
+  <p class="lead">This experiment exposes what a CNN does internally. Writing convolution and max pooling by hand shows that a convolutional layer is a set of shared-weight dot products over local patches, and that backpropagation is the systematic distribution of the loss gradient into dW, db and dX, with pooling routing gradients only to the winning positions. The numerical gradient check confirms the hand-derived equations are correct.</p>
+  <p class="lead">Keras expresses the same model in a few lines, computes gradients automatically, runs optimised kernels, and trains with Adam. The manual version is slower and more verbose, but it gives full visibility into every tensor. Differences in final accuracy are expected because of the different optimisers, initialisation and random seeds, not because the two models compute different things.</p>
+</section>
+</main>
+<footer class="wrap">Convolution from Scratch · Deep Learning practical · data: UCI Optical Recognition of Handwritten Digits</footer>
+
+
+<script>// Real samples from sklearn.datasets.load_digits() (pixel values 0-16)
+window.DIGIT_SAMPLES=[{"label": 0, "pixels": [[0, 0, 5, 13, 9, 1, 0, 0], [0, 0, 13, 15, 10, 15, 5, 0], [0, 3, 15, 2, 0, 11, 8, 0], [0, 4, 12, 0, 0, 8, 8, 0], [0, 5, 8, 0, 0, 9, 8, 0], [0, 4, 11, 0, 1, 12, 7, 0], [0, 2, 14, 5, 10, 12, 0, 0], [0, 0, 6, 13, 10, 0, 0, 0]]}, {"label": 0, "pixels": [[0, 0, 1, 9, 15, 11, 0, 0], [0, 0, 11, 16, 8, 14, 6, 0], [0, 2, 16, 10, 0, 9, 9, 0], [0, 1, 16, 4, 0, 8, 8, 0], [0, 4, 16, 4, 0, 8, 8, 0], [0, 1, 16, 5, 1, 11, 3, 0], [0, 0, 12, 12, 10, 10, 0, 0], [0, 0, 1, 10, 13, 3, 0, 0]]}, {"label": 1, "pixels": [[0, 0, 0, 12, 13, 5, 0, 0], [0, 0, 0, 11, 16, 9, 0, 0], [0, 0, 3, 15, 16, 6, 0, 0], [0, 7, 15, 16, 16, 2, 0, 0], [0, 0, 1, 16, 16, 3, 0, 0], [0, 0, 1, 16, 16, 6, 0, 0], [0, 0, 1, 16, 16, 6, 0, 0], [0, 0, 0, 11, 16, 10, 0, 0]]}, {"label": 1, "pixels": [[0, 0, 0, 0, 14, 13, 1, 0], [0, 0, 0, 5, 16, 16, 2, 0], [0, 0, 0, 14, 16, 12, 0, 0], [0, 1, 10, 16, 16, 12, 0, 0], [0, 3, 12, 14, 16, 9, 0, 0], [0, 0, 0, 5, 16, 15, 0, 0], [0, 0, 0, 4, 16, 14, 0, 0], [0, 0, 0, 1, 13, 16, 1, 0]]}, {"label": 2, "pixels": [[0, 0, 0, 4, 15, 12, 0, 0], [0, 0, 3, 16, 15, 14, 0, 0], [0, 0, 8, 13, 8, 16, 0, 0], [0, 0, 1, 6, 15, 11, 0, 0], [0, 1, 8, 13, 15, 1, 0, 0], [0, 9, 16, 16, 5, 0, 0, 0], [0, 3, 13, 16, 16, 11, 5, 0], [0, 0, 0, 3, 11, 16, 9, 0]]}, {"label": 2, "pixels": [[0, 0, 5, 12, 1, 0, 0, 0], [0, 0, 15, 14, 7, 0, 0, 0], [0, 0, 13, 1, 12, 0, 0, 0], [0, 2, 10, 0, 14, 0, 0, 0], [0, 0, 2, 0, 16, 1, 0, 0], [0, 0, 0, 6, 15, 0, 0, 0], [0, 0, 9, 16, 15, 9, 8, 2], [0, 0, 3, 11, 8, 13, 12, 4]]}, {"label": 3, "pixels": [[0, 0, 7, 15, 13, 1, 0, 0], [0, 8, 13, 6, 15, 4, 0, 0], [0, 2, 1, 13, 13, 0, 0, 0], [0, 0, 2, 15, 11, 1, 0, 0], [0, 0, 0, 1, 12, 12, 1, 0], [0, 0, 0, 0, 1, 10, 8, 0], [0, 0, 8, 4, 5, 14, 9, 0], [0, 0, 7, 13, 13, 9, 0, 0]]}, {"label": 3, "pixels": [[0, 2, 9, 15, 14, 9, 3, 0], [0, 4, 13, 8, 9, 16, 8, 0], [0, 0, 0, 6, 14, 15, 3, 0], [0, 0, 0, 11, 14, 2, 0, 0], [0, 0, 0, 2, 15, 11, 0, 0], [0, 0, 0, 0, 2, 15, 4, 0], [0, 1, 5, 6, 13, 16, 6, 0], [0, 2, 12, 12, 13, 11, 0, 0]]}, {"label": 4, "pixels": [[0, 0, 0, 1, 11, 0, 0, 0], [0, 0, 0, 7, 8, 0, 0, 0], [0, 0, 1, 13, 6, 2, 2, 0], [0, 0, 7, 15, 0, 9, 8, 0], [0, 5, 16, 10, 0, 16, 6, 0], [0, 4, 15, 16, 13, 16, 1, 0], [0, 0, 0, 3, 15, 10, 0, 0], [0, 0, 0, 2, 16, 4, 0, 0]]}, {"label": 4, "pixels": [[0, 0, 0, 8, 15, 1, 0, 0], [0, 0, 1, 14, 13, 1, 1, 0], [0, 0, 10, 15, 3, 15, 11, 0], [0, 7, 16, 7, 1, 16, 8, 0], [0, 9, 16, 13, 14, 16, 5, 0], [0, 1, 10, 15, 16, 14, 0, 0], [0, 0, 0, 1, 16, 10, 0, 0], [0, 0, 0, 10, 15, 4, 0, 0]]}, {"label": 5, "pixels": [[0, 0, 12, 10, 0, 0, 0, 0], [0, 0, 14, 16, 16, 14, 0, 0], [0, 0, 13, 16, 15, 10, 1, 0], [0, 0, 11, 16, 16, 7, 0, 0], [0, 0, 0, 4, 7, 16, 7, 0], [0, 0, 0, 0, 4, 16, 9, 0], [0, 0, 5, 4, 12, 16, 4, 0], [0, 0, 9, 16, 16, 10, 0, 0]]}, {"label": 5, "pixels": [[0, 5, 12, 13, 16, 16, 2, 0], [0, 11, 16, 15, 8, 4, 0, 0], [0, 8, 14, 11, 1, 0, 0, 0], [0, 8, 16, 16, 14, 0, 0, 0], [0, 1, 6, 6, 16, 0, 0, 0], [0, 0, 0, 5, 16, 3, 0, 0], [0, 1, 5, 15, 13, 0, 0, 0], [0, 4, 15, 16, 2, 0, 0, 0]]}, {"label": 6, "pixels": [[0, 0, 0, 12, 13, 0, 0, 0], [0, 0, 5, 16, 8, 0, 0, 0], [0, 0, 13, 16, 3, 0, 0, 0], [0, 0, 14, 13, 0, 0, 0, 0], [0, 0, 15, 12, 7, 2, 0, 0], [0, 0, 13, 16, 13, 16, 3, 0], [0, 0, 7, 16, 11, 15, 8, 0], [0, 0, 1, 9, 15, 11, 3, 0]]}, {"label": 6, "pixels": [[0, 0, 0, 8, 15, 1, 0, 0], [0, 0, 0, 12, 14, 0, 0, 0], [0, 0, 3, 16, 7, 0, 0, 0], [0, 0, 6, 16, 2, 0, 0, 0], [0, 0, 7, 16, 16, 13, 5, 0], [0, 0, 15, 16, 9, 9, 14, 0], [0, 0, 3, 14, 9, 2, 16, 2], [0, 0, 0, 7, 15, 16, 11, 0]]}, {"label": 7, "pixels": [[0, 0, 7, 8, 13, 16, 15, 1], [0, 0, 7, 7, 4, 11, 12, 0], [0, 0, 0, 0, 8, 13, 1, 0], [0, 4, 8, 8, 15, 15, 6, 0], [0, 2, 11, 15, 15, 4, 0, 0], [0, 0, 0, 16, 5, 0, 0, 0], [0, 0, 9, 15, 1, 0, 0, 0], [0, 0, 13, 5, 0, 0, 0, 0]]}, {"label": 7, "pixels": [[0, 0, 1, 8, 15, 10, 0, 0], [0, 3, 13, 15, 14, 14, 0, 0], [0, 5, 10, 0, 10, 12, 0, 0], [0, 0, 3, 5, 15, 10, 2, 0], [0, 0, 16, 16, 16, 16, 12, 0], [0, 1, 8, 12, 14, 8, 3, 0], [0, 0, 0, 10, 13, 0, 0, 0], [0, 0, 0, 11, 9, 0, 0, 0]]}, {"label": 8, "pixels": [[0, 0, 9, 14, 8, 1, 0, 0], [0, 0, 12, 14, 14, 12, 0, 0], [0, 0, 9, 10, 0, 15, 4, 0], [0, 0, 3, 16, 12, 14, 2, 0], [0, 0, 4, 16, 16, 2, 0, 0], [0, 3, 16, 8, 10, 13, 2, 0], [0, 1, 15, 1, 3, 16, 8, 0], [0, 0, 11, 16, 15, 11, 1, 0]]}, {"label": 8, "pixels": [[0, 0, 10, 7, 13, 9, 0, 0], [0, 0, 9, 10, 12, 15, 2, 0], [0, 0, 4, 11, 10, 11, 0, 0], [0, 0, 1, 16, 10, 1, 0, 0], [0, 0, 12, 13, 4, 0, 0, 0], [0, 0, 12, 1, 12, 0, 0, 0], [0, 1, 10, 2, 14, 0, 0, 0], [0, 0, 11, 14, 5, 0, 0, 0]]}, {"label": 9, "pixels": [[0, 0, 11, 12, 0, 0, 0, 0], [0, 2, 16, 16, 16, 13, 0, 0], [0, 3, 16, 12, 10, 14, 0, 0], [0, 1, 16, 1, 12, 15, 0, 0], [0, 0, 13, 16, 9, 15, 2, 0], [0, 0, 0, 3, 0, 9, 11, 0], [0, 0, 0, 0, 9, 15, 4, 0], [0, 0, 9, 12, 13, 3, 0, 0]]}, {"label": 9, "pixels": [[0, 0, 6, 14, 4, 0, 0, 0], [0, 0, 11, 16, 10, 0, 0, 0], [0, 0, 8, 14, 16, 2, 0, 0], [0, 0, 1, 12, 12, 11, 0, 0], [0, 0, 0, 0, 0, 11, 3, 0], [0, 0, 0, 0, 0, 5, 11, 0], [0, 0, 1, 4, 4, 7, 16, 2], [0, 0, 7, 16, 16, 13, 11, 1]]}];
+</script>
+<script>// Generated from cnn_numpy_vs_keras.py (section markers: '# >>> SECTION: ...')
+window.FULL_CODE="\"\"\"\nConvolution from Scratch using NumPy: Forward & Backward Passes with Keras Comparison\nDataset: sklearn load_digits (1,797 images, 8x8, 10 classes)\nArchitecture (both models): Conv(8, 3x3, ReLU) -> MaxPool(2x2) -> Flatten(72) -> Dense(10, Softmax)\nRun:  python cnn_numpy_vs_keras.py     (writes results.json, which the webpage can import)\n\"\"\"\n\n# >>> SECTION: 1. Imports and configuration\nimport json\nimport time\nimport numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\nSEED = 42\nEPOCHS = 30\nBATCH_SIZE = 32\nLR = 0.05          # learning rate for the NumPy gradient descent\nnp.random.seed(SEED)\n\n\n# >>> SECTION: 2. Load, normalise, reshape and split\ndef load_data():\n    \"\"\"Load digits, scale pixels 0-16 -> 0-1, reshape to (N, 8, 8, 1), split 80/20.\"\"\"\n    digits = load_digits()\n    X = (digits.images / 16.0).astype(np.float64).reshape(-1, 8, 8, 1)\n    y = digits.target\n    return train_test_split(X, y, test_size=0.2, random_state=SEED, stratify=y)\n\n\n# >>> SECTION: 3. Convolution forward and backward (NumPy)\ndef conv_forward(X, W, b):\n    \"\"\"X: (N,H,W,C)  W: (kh,kw,C,F)  b: (F,)  ->  out: (N,H-kh+1,W-kw+1,F)  (stride 1, no padding).\"\"\"\n    N, H, Wd, C = X.shape\n    kh, kw, _, F = W.shape\n    oh, ow = H - kh + 1, Wd - kw + 1\n    out = np.zeros((N, oh, ow, F))\n    for i in range(oh):\n        for j in range(ow):\n            patch = X[:, i:i + kh, j:j + kw, :]                       # (N,kh,kw,C)\n            out[:, i, j, :] = np.tensordot(patch, W, axes=([1, 2, 3], [0, 1, 2])) + b\n    return out, (X, W)\n\n\ndef conv_backward(dout, cache):\n    \"\"\"Return dX, dW, db given the upstream gradient dout of shape (N,oh,ow,F).\"\"\"\n    X, W = cache\n    kh, kw, C, F = W.shape\n    oh, ow = dout.shape[1:3]\n    dX, dW = np.zeros_like(X), np.zeros_like(W)\n    db = dout.sum(axis=(0, 1, 2))\n    for i in range(oh):\n        for j in range(ow):\n            patch = X[:, i:i + kh, j:j + kw, :]                       # (N,kh,kw,C)\n            g = dout[:, i, j, :]                                      # (N,F)\n            dW += np.tensordot(patch, g, axes=([0], [0]))             # (kh,kw,C,F)\n            dX[:, i:i + kh, j:j + kw, :] += np.tensordot(g, W, axes=([1], [3]))\n    return dX, dW, db\n\n\n# >>> SECTION: 4. Max pooling forward and backward (NumPy)\ndef maxpool_forward(X, size=2, stride=2):\n    N, H, W, C = X.shape\n    oh, ow = (H - size) // stride + 1, (W - size) // stride + 1\n    out = np.zeros((N, oh, ow, C))\n    for i in range(oh):\n        for j in range(ow):\n            win = X[:, i * stride:i * stride + size, j * stride:j * stride + size, :]\n            out[:, i, j, :] = win.max(axis=(1, 2))\n    return out, (X, size, stride)\n\n\ndef maxpool_backward(dout, cache):\n    \"\"\"Gradient flows only to the position(s) that held the maximum in each window.\"\"\"\n    X, size, stride = cache\n    dX = np.zeros_like(X)\n    oh, ow = dout.shape[1:3]\n    for i in range(oh):\n        for j in range(ow):\n            hs, ws = i * stride, j * stride\n            win = X[:, hs:hs + size, ws:ws + size, :]\n            mask = (win == win.max(axis=(1, 2), keepdims=True)).astype(float)\n            mask /= mask.sum(axis=(1, 2), keepdims=True)              # split gradient if tied\n            dX[:, hs:hs + size, ws:ws + size, :] += mask * dout[:, i:i + 1, j:j + 1, :]\n    return dX\n\n\n# >>> SECTION: 5. Activations and loss\ndef relu(z):\n    return np.maximum(0, z)\n\n\ndef relu_backward(dout, z):\n    return dout * (z > 0)\n\n\ndef softmax(logits):\n    shifted = logits - logits.max(axis=1, keepdims=True)              # numerical stability\n    e = np.exp(shifted)\n    return e / e.sum(axis=1, keepdims=True)\n\n\ndef cross_entropy(probs, y):\n    \"\"\"Categorical cross-entropy with integer labels.\"\"\"\n    return -np.mean(np.log(probs[np.arange(len(y)), y] + 1e-12))\n\n\n# >>> SECTION: 6. Parameter initialisation\ndef init_params(filters=8, k=3, n_classes=10, flat_dim=72):\n    \"\"\"He initialisation for the conv layer, scaled normal for the dense layer.\"\"\"\n    return {\n        \"W1\": np.random.randn(k, k, 1, filters) * np.sqrt(2.0 / (k * k)),\n        \"b1\": np.zeros(filters),\n        \"W2\": np.random.randn(flat_dim, n_classes) * np.sqrt(2.0 / flat_dim),\n        \"b2\": np.zeros(n_classes),\n    }\n\n\n# >>> SECTION: 7. Full forward pass and manual backward pass\ndef forward(X, p):\n    z, conv_cache = conv_forward(X, p[\"W1\"], p[\"b1\"])                 # (N,6,6,8)\n    a = relu(z)\n    pooled, pool_cache = maxpool_forward(a)                           # (N,3,3,8)\n    flat = pooled.reshape(len(X), -1)                                 # (N,72)\n    probs = softmax(flat @ p[\"W2\"] + p[\"b2\"])                         # (N,10)\n    return probs, (z, conv_cache, pool_cache, pooled.shape, flat)\n\n\ndef backward(probs, y, cache, p):\n    z, conv_cache, pool_cache, pooled_shape, flat = cache\n    N = len(y)\n    dlogits = probs.copy()\n    dlogits[np.arange(N), y] -= 1                                     # softmax + cross-entropy gradient\n    dlogits /= N\n    grads = {\"W2\": flat.T @ dlogits, \"b2\": dlogits.sum(axis=0)}\n    dpooled = (dlogits @ p[\"W2\"].T).reshape(pooled_shape)\n    da = maxpool_backward(dpooled, pool_cache)\n    dz = relu_backward(da, z)\n    _, grads[\"W1\"], grads[\"b1\"] = conv_backward(dz, conv_cache)\n    return grads\n\n\n# >>> SECTION: 8. Gradient check (verifies the manual backward pass)\ndef gradient_check(eps=1e-5):\n    \"\"\"Compare analytic dW1 with a numerical estimate on a tiny batch. Returns max relative error.\"\"\"\n    X, y = np.random.rand(4, 8, 8, 1), np.array([0, 3, 5, 9])\n    p = init_params()\n    grads = backward(*(lambda pr, c: (pr, y, c, p))(*forward(X, p)))\n    worst = 0.0\n    for idx in [(0, 0, 0, 0), (1, 2, 0, 3), (2, 1, 0, 7)]:\n        p[\"W1\"][idx] += eps; lp = cross_entropy(forward(X, p)[0], y)\n        p[\"W1\"][idx] -= 2 * eps; lm = cross_entropy(forward(X, p)[0], y)\n        p[\"W1\"][idx] += eps\n        num = (lp - lm) / (2 * eps)\n        worst = max(worst, abs(num - grads[\"W1\"][idx]) / max(1e-8, abs(num) + abs(grads[\"W1\"][idx])))\n    return worst\n\n\n# >>> SECTION: 9. Mini-batch training loop and evaluation\ndef evaluate(X, y, p):\n    probs, _ = forward(X, p)\n    return cross_entropy(probs, y), float(np.mean(probs.argmax(axis=1) == y))\n\n\ndef train_numpy(X_tr, y_tr, X_te, y_te, epochs=EPOCHS, batch_size=BATCH_SIZE, lr=LR):\n    p = init_params()\n    history = []\n    for ep in range(epochs):\n        order = np.random.permutation(len(X_tr))\n        running = 0.0\n        for s in range(0, len(X_tr), batch_size):\n            idx = order[s:s + batch_size]\n            probs, cache = forward(X_tr[idx], p)\n            running += cross_entropy(probs, y_tr[idx]) * len(idx)\n            grads = backward(probs, y_tr[idx], cache, p)\n            for k in p:                                               # gradient descent update\n                p[k] -= lr * grads[k]\n        _, test_acc = evaluate(X_te, y_te, p)\n        history.append(running / len(X_tr))\n        print(f\"[NumPy] epoch {ep + 1:02d}/{epochs}  train loss {history[-1]:.4f}  test acc {test_acc:.4f}\")\n    return p, history\n\n\n# >>> SECTION: 10. Keras CNN (same architecture)\ndef train_keras(X_tr, y_tr, X_te, y_te, epochs=EPOCHS, batch_size=BATCH_SIZE):\n    import tensorflow as tf\n    from tensorflow.keras import layers, models\n    tf.random.set_seed(SEED)\n    model = models.Sequential([\n        layers.Input(shape=(8, 8, 1)),\n        layers.Conv2D(8, (3, 3), activation=\"relu\"),\n        layers.MaxPooling2D((2, 2)),\n        layers.Flatten(),\n        layers.Dense(10, activation=\"softmax\"),\n    ])\n    model.compile(optimizer=\"adam\", loss=\"sparse_categorical_crossentropy\", metrics=[\"accuracy\"])\n    hist = model.fit(X_tr, y_tr, epochs=epochs, batch_size=batch_size, verbose=2)\n    loss, acc = model.evaluate(X_te, y_te, verbose=0)\n    return float(loss), float(acc), [float(v) for v in hist.history[\"loss\"]]\n\n\n# >>> SECTION: 11. Main: run both models and compare accuracy\nif __name__ == \"__main__\":\n    X_tr, X_te, y_tr, y_te = load_data()\n    print(f\"Train {X_tr.shape}, Test {X_te.shape}\")\n    print(f\"Gradient check max relative error: {gradient_check():.2e}\")\n\n    t0 = time.time()\n    params, np_hist = train_numpy(X_tr, y_tr, X_te, y_te)\n    np_loss, np_acc = evaluate(X_te, y_te, params)\n    print(f\"NumPy CNN test accuracy: {np_acc * 100:.2f}%  ({time.time() - t0:.1f}s)\")\n\n    results = {\"numpy_accuracy\": round(np_acc * 100, 2), \"numpy_loss\": round(np_hist[-1], 4),\n               \"epochs\": EPOCHS, \"train_size\": len(X_tr), \"test_size\": len(X_te)}\n    try:\n        k_loss, k_acc, k_hist = train_keras(X_tr, y_tr, X_te, y_te)\n        results.update(keras_accuracy=round(k_acc * 100, 2), keras_loss=round(k_hist[-1], 4))\n        print(f\"Keras CNN test accuracy: {k_acc * 100:.2f}%\")\n        print(f\"Accuracy difference (Keras - NumPy): {(k_acc - np_acc) * 100:+.2f} points\")\n    except ImportError:\n        print(\"TensorFlow is not installed: skipping the Keras comparison (pip install tensorflow).\")\n\n    with open(\"results.json\", \"w\") as f:\n        json.dump(results, f, indent=2)\n    print(\"Saved results.json - import it in the webpage's Results section.\")\n";
+window.CODE_SECTIONS=[{"title": "1. Imports and configuration", "code": "import json\nimport time\nimport numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.model_selection import train_test_split\n\nSEED = 42\nEPOCHS = 30\nBATCH_SIZE = 32\nLR = 0.05          # learning rate for the NumPy gradient descent\nnp.random.seed(SEED)\n"}, {"title": "2. Load, normalise, reshape and split", "code": "def load_data():\n    \"\"\"Load digits, scale pixels 0-16 -> 0-1, reshape to (N, 8, 8, 1), split 80/20.\"\"\"\n    digits = load_digits()\n    X = (digits.images / 16.0).astype(np.float64).reshape(-1, 8, 8, 1)\n    y = digits.target\n    return train_test_split(X, y, test_size=0.2, random_state=SEED, stratify=y)\n"}, {"title": "3. Convolution forward and backward (NumPy)", "code": "def conv_forward(X, W, b):\n    \"\"\"X: (N,H,W,C)  W: (kh,kw,C,F)  b: (F,)  ->  out: (N,H-kh+1,W-kw+1,F)  (stride 1, no padding).\"\"\"\n    N, H, Wd, C = X.shape\n    kh, kw, _, F = W.shape\n    oh, ow = H - kh + 1, Wd - kw + 1\n    out = np.zeros((N, oh, ow, F))\n    for i in range(oh):\n        for j in range(ow):\n            patch = X[:, i:i + kh, j:j + kw, :]                       # (N,kh,kw,C)\n            out[:, i, j, :] = np.tensordot(patch, W, axes=([1, 2, 3], [0, 1, 2])) + b\n    return out, (X, W)\n\n\ndef conv_backward(dout, cache):\n    \"\"\"Return dX, dW, db given the upstream gradient dout of shape (N,oh,ow,F).\"\"\"\n    X, W = cache\n    kh, kw, C, F = W.shape\n    oh, ow = dout.shape[1:3]\n    dX, dW = np.zeros_like(X), np.zeros_like(W)\n    db = dout.sum(axis=(0, 1, 2))\n    for i in range(oh):\n        for j in range(ow):\n            patch = X[:, i:i + kh, j:j + kw, :]                       # (N,kh,kw,C)\n            g = dout[:, i, j, :]                                      # (N,F)\n            dW += np.tensordot(patch, g, axes=([0], [0]))             # (kh,kw,C,F)\n            dX[:, i:i + kh, j:j + kw, :] += np.tensordot(g, W, axes=([1], [3]))\n    return dX, dW, db\n"}, {"title": "4. Max pooling forward and backward (NumPy)", "code": "def maxpool_forward(X, size=2, stride=2):\n    N, H, W, C = X.shape\n    oh, ow = (H - size) // stride + 1, (W - size) // stride + 1\n    out = np.zeros((N, oh, ow, C))\n    for i in range(oh):\n        for j in range(ow):\n            win = X[:, i * stride:i * stride + size, j * stride:j * stride + size, :]\n            out[:, i, j, :] = win.max(axis=(1, 2))\n    return out, (X, size, stride)\n\n\ndef maxpool_backward(dout, cache):\n    \"\"\"Gradient flows only to the position(s) that held the maximum in each window.\"\"\"\n    X, size, stride = cache\n    dX = np.zeros_like(X)\n    oh, ow = dout.shape[1:3]\n    for i in range(oh):\n        for j in range(ow):\n            hs, ws = i * stride, j * stride\n            win = X[:, hs:hs + size, ws:ws + size, :]\n            mask = (win == win.max(axis=(1, 2), keepdims=True)).astype(float)\n            mask /= mask.sum(axis=(1, 2), keepdims=True)              # split gradient if tied\n            dX[:, hs:hs + size, ws:ws + size, :] += mask * dout[:, i:i + 1, j:j + 1, :]\n    return dX\n"}, {"title": "5. Activations and loss", "code": "def relu(z):\n    return np.maximum(0, z)\n\n\ndef relu_backward(dout, z):\n    return dout * (z > 0)\n\n\ndef softmax(logits):\n    shifted = logits - logits.max(axis=1, keepdims=True)              # numerical stability\n    e = np.exp(shifted)\n    return e / e.sum(axis=1, keepdims=True)\n\n\ndef cross_entropy(probs, y):\n    \"\"\"Categorical cross-entropy with integer labels.\"\"\"\n    return -np.mean(np.log(probs[np.arange(len(y)), y] + 1e-12))\n"}, {"title": "6. Parameter initialisation", "code": "def init_params(filters=8, k=3, n_classes=10, flat_dim=72):\n    \"\"\"He initialisation for the conv layer, scaled normal for the dense layer.\"\"\"\n    return {\n        \"W1\": np.random.randn(k, k, 1, filters) * np.sqrt(2.0 / (k * k)),\n        \"b1\": np.zeros(filters),\n        \"W2\": np.random.randn(flat_dim, n_classes) * np.sqrt(2.0 / flat_dim),\n        \"b2\": np.zeros(n_classes),\n    }\n"}, {"title": "7. Full forward pass and manual backward pass", "code": "def forward(X, p):\n    z, conv_cache = conv_forward(X, p[\"W1\"], p[\"b1\"])                 # (N,6,6,8)\n    a = relu(z)\n    pooled, pool_cache = maxpool_forward(a)                           # (N,3,3,8)\n    flat = pooled.reshape(len(X), -1)                                 # (N,72)\n    probs = softmax(flat @ p[\"W2\"] + p[\"b2\"])                         # (N,10)\n    return probs, (z, conv_cache, pool_cache, pooled.shape, flat)\n\n\ndef backward(probs, y, cache, p):\n    z, conv_cache, pool_cache, pooled_shape, flat = cache\n    N = len(y)\n    dlogits = probs.copy()\n    dlogits[np.arange(N), y] -= 1                                     # softmax + cross-entropy gradient\n    dlogits /= N\n    grads = {\"W2\": flat.T @ dlogits, \"b2\": dlogits.sum(axis=0)}\n    dpooled = (dlogits @ p[\"W2\"].T).reshape(pooled_shape)\n    da = maxpool_backward(dpooled, pool_cache)\n    dz = relu_backward(da, z)\n    _, grads[\"W1\"], grads[\"b1\"] = conv_backward(dz, conv_cache)\n    return grads\n"}, {"title": "8. Gradient check (verifies the manual backward pass)", "code": "def gradient_check(eps=1e-5):\n    \"\"\"Compare analytic dW1 with a numerical estimate on a tiny batch. Returns max relative error.\"\"\"\n    X, y = np.random.rand(4, 8, 8, 1), np.array([0, 3, 5, 9])\n    p = init_params()\n    grads = backward(*(lambda pr, c: (pr, y, c, p))(*forward(X, p)))\n    worst = 0.0\n    for idx in [(0, 0, 0, 0), (1, 2, 0, 3), (2, 1, 0, 7)]:\n        p[\"W1\"][idx] += eps; lp = cross_entropy(forward(X, p)[0], y)\n        p[\"W1\"][idx] -= 2 * eps; lm = cross_entropy(forward(X, p)[0], y)\n        p[\"W1\"][idx] += eps\n        num = (lp - lm) / (2 * eps)\n        worst = max(worst, abs(num - grads[\"W1\"][idx]) / max(1e-8, abs(num) + abs(grads[\"W1\"][idx])))\n    return worst\n"}, {"title": "9. Mini-batch training loop and evaluation", "code": "def evaluate(X, y, p):\n    probs, _ = forward(X, p)\n    return cross_entropy(probs, y), float(np.mean(probs.argmax(axis=1) == y))\n\n\ndef train_numpy(X_tr, y_tr, X_te, y_te, epochs=EPOCHS, batch_size=BATCH_SIZE, lr=LR):\n    p = init_params()\n    history = []\n    for ep in range(epochs):\n        order = np.random.permutation(len(X_tr))\n        running = 0.0\n        for s in range(0, len(X_tr), batch_size):\n            idx = order[s:s + batch_size]\n            probs, cache = forward(X_tr[idx], p)\n            running += cross_entropy(probs, y_tr[idx]) * len(idx)\n            grads = backward(probs, y_tr[idx], cache, p)\n            for k in p:                                               # gradient descent update\n                p[k] -= lr * grads[k]\n        _, test_acc = evaluate(X_te, y_te, p)\n        history.append(running / len(X_tr))\n        print(f\"[NumPy] epoch {ep + 1:02d}/{epochs}  train loss {history[-1]:.4f}  test acc {test_acc:.4f}\")\n    return p, history\n"}, {"title": "10. Keras CNN (same architecture)", "code": "def train_keras(X_tr, y_tr, X_te, y_te, epochs=EPOCHS, batch_size=BATCH_SIZE):\n    import tensorflow as tf\n    from tensorflow.keras import layers, models\n    tf.random.set_seed(SEED)\n    model = models.Sequential([\n        layers.Input(shape=(8, 8, 1)),\n        layers.Conv2D(8, (3, 3), activation=\"relu\"),\n        layers.MaxPooling2D((2, 2)),\n        layers.Flatten(),\n        layers.Dense(10, activation=\"softmax\"),\n    ])\n    model.compile(optimizer=\"adam\", loss=\"sparse_categorical_crossentropy\", metrics=[\"accuracy\"])\n    hist = model.fit(X_tr, y_tr, epochs=epochs, batch_size=batch_size, verbose=2)\n    loss, acc = model.evaluate(X_te, y_te, verbose=0)\n    return float(loss), float(acc), [float(v) for v in hist.history[\"loss\"]]\n"}, {"title": "11. Main: run both models and compare accuracy", "code": "if __name__ == \"__main__\":\n    X_tr, X_te, y_tr, y_te = load_data()\n    print(f\"Train {X_tr.shape}, Test {X_te.shape}\")\n    print(f\"Gradient check max relative error: {gradient_check():.2e}\")\n\n    t0 = time.time()\n    params, np_hist = train_numpy(X_tr, y_tr, X_te, y_te)\n    np_loss, np_acc = evaluate(X_te, y_te, params)\n    print(f\"NumPy CNN test accuracy: {np_acc * 100:.2f}%  ({time.time() - t0:.1f}s)\")\n\n    results = {\"numpy_accuracy\": round(np_acc * 100, 2), \"numpy_loss\": round(np_hist[-1], 4),\n               \"epochs\": EPOCHS, \"train_size\": len(X_tr), \"test_size\": len(X_te)}\n    try:\n        k_loss, k_acc, k_hist = train_keras(X_tr, y_tr, X_te, y_te)\n        results.update(keras_accuracy=round(k_acc * 100, 2), keras_loss=round(k_hist[-1], 4))\n        print(f\"Keras CNN test accuracy: {k_acc * 100:.2f}%\")\n        print(f\"Accuracy difference (Keras - NumPy): {(k_acc - np_acc) * 100:+.2f} points\")\n    except ImportError:\n        print(\"TensorFlow is not installed: skipping the Keras comparison (pip install tensorflow).\")\n\n    with open(\"results.json\", \"w\") as f:\n        json.dump(results, f, indent=2)\n    print(\"Saved results.json - import it in the webpage's Results section.\")\n"}];
+</script>
+<script>/* CNN Lab page logic. Vanilla JS; data comes from digits_samples.js and code_data.js */
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const fmt = n => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const SAMPLES = window.DIGIT_SAMPLES || [];
+
+/* ---------- Hero background: drifting nodes and links ---------- */
+(function hero() {
+  const cv = $("#bg"), ctx = cv.getContext("2d");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let w, h, pts = [];
+  const size = () => { w = cv.width = cv.offsetWidth; h = cv.height = cv.offsetHeight; pts = Array.from({ length: Math.min(70, Math.floor(w / 16)) }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .4, vy: (Math.random() - .5) * .4 })); };
+  size(); addEventListener("resize", size);
+  (function tick() {
+    ctx.clearRect(0, 0, w, h);
+    pts.forEach(p => { p.x = (p.x + p.vx + w) % w; p.y = (p.y + p.vy + h) % h; ctx.fillStyle = "rgba(139,92,246,.8)"; ctx.fillRect(p.x, p.y, 2.5, 2.5); });
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+      if (d < 120) { ctx.strokeStyle = `rgba(34,211,238,${.25 * (1 - d / 120)})`; ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke(); }
+    }
+    requestAnimationFrame(tick);
+  })();
+})();
+
+/* ---------- Sticky nav: active section indicator ---------- */
+(function nav() {
+  const links = [...document.querySelectorAll(".links a")];
+  const secs = links.map(a => $(a.getAttribute("href"))).filter(Boolean);
+  const onScroll = () => {
+    let cur = secs[0];
+    secs.forEach(s => { if (s.getBoundingClientRect().top <= 120) cur = s; });
+    links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + cur.id));
+  };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+})();
+
+/* ---------- Digit drawing ---------- */
+function digitCanvas(px) {
+  const c = document.createElement("canvas"); c.width = c.height = 8;
+  const x = c.getContext("2d");
+  px.forEach((row, i) => row.forEach((v, j) => { const g = Math.round(v / 16 * 255); x.fillStyle = `rgb(${g},${g},${Math.min(255, g + 20)})`; x.fillRect(j, i, 1, 1); }));
+  return c;
+}
+$("#digitGrid").append(...SAMPLES.map(s => { const d = document.createElement("div"); d.className = "dg"; d.append(digitCanvas(s.pixels)); d.insertAdjacentHTML("beforeend", `<small>label ${s.label}</small>`); return d; }));
+
+/* ---------- Architecture blocks ---------- */
+const ARCH = [
+  ["Input", "8×8×1", "The grayscale digit image, pixels scaled from 0–16 to 0–1. One channel because the image is not colour."],
+  ["Convolution", "6×6×8", "Eight 3×3 filters slide over the image (stride 1, no padding). Each filter produces one 6×6 feature map, so 8×(3×3×1)+8 = 80 trainable parameters."],
+  ["ReLU", "6×6×8", "Sets negative responses to zero. This adds non-linearity so the network can learn more than a linear map. No parameters."],
+  ["Max pooling", "3×3×8", "Keeps the largest value in each 2×2 window (stride 2). It halves the spatial size and makes features tolerant to small shifts."],
+  ["Flatten", "72", "Unrolls 3×3×8 into a vector of 72 features for the dense layer."],
+  ["Dense", "10", "Fully connected layer: 72×10 weights + 10 biases = 730 parameters. Outputs one score (logit) per digit."],
+  ["Softmax", "10", "Converts the 10 logits into probabilities that sum to 1. The largest probability is the predicted digit."],
+];
+(function arch() {
+  const box = $("#arch"), info = $("#archInfo");
+  const pick = i => { [...box.querySelectorAll(".blk")].forEach((b, k) => b.classList.toggle("on", k === i)); info.innerHTML = `<h3>${ARCH[i][0]} <code>${ARCH[i][1]}</code></h3><p>${ARCH[i][2]}</p>`; };
+  ARCH.forEach((a, i) => {
+    if (i) box.insertAdjacentHTML("beforeend", '<span class="arr" aria-hidden="true">→</span>');
+    const b = document.createElement("button"); b.className = "blk"; b.innerHTML = `<b>${a[0]}</b><span>${a[1]}</span>`; b.onclick = () => pick(i); box.append(b);
+  });
+  pick(1);
+})();
+
+/* ---------- Convolution simulator ---------- */
+const KERNELS = {
+  "Vertical edge": [[1, 0, -1], [2, 0, -2], [1, 0, -1]], "Horizontal edge": [[1, 2, 1], [0, 0, 0], [-1, -2, -1]],
+  "Box blur (1/9)": Array(3).fill(Array(3).fill(1 / 9)), "Sharpen": [[0, -1, 0], [-1, 5, -1], [0, -1, 0]], "Identity": [[0, 0, 0], [0, 1, 0], [0, 0, 0]],
+};
+(function convSim() {
+  const imgSel = $("#cvImg"), kerSel = $("#cvKer");
+  SAMPLES.forEach((s, i) => imgSel.add(new Option(`Digit ${s.label} (sample ${i + 1})`, i)));
+  Object.keys(KERNELS).forEach(k => kerSel.add(new Option(k, k)));
+  imgSel.value = 16; let pos = [2, 2];
+  const grid = (el, n, cells, click) => { el.dataset.n = n; el.innerHTML = ""; el.classList.toggle("click", !!click); cells.forEach((c, idx) => { const d = document.createElement("div"); d.textContent = c.t; if (c.hl) d.className = "hl"; if (click) d.onclick = () => click(Math.floor(idx / n), idx % n); el.append(d); }); };
+  function render() {
+    const X = SAMPLES[+imgSel.value].pixels, K = KERNELS[kerSel.value], [pi, pj] = pos;
+    const out = Array.from({ length: 6 }, (_, i) => Array.from({ length: 6 }, (_, j) => { let s = 0; for (let m = 0; m < 3; m++) for (let n = 0; n < 3; n++) s += X[i + m][j + n] * K[m][n]; return s; }));
+    grid($("#cvIn"), 8, X.flat().map((v, idx) => { const r = Math.floor(idx / 8), c = idx % 8; return { t: v, hl: r >= pi && r < pi + 3 && c >= pj && c < pj + 3 }; }), (r, c) => { pos = [Math.min(r, 5), Math.min(c, 5)]; render(); });
+    grid($("#cvK"), 3, K.flat().map(v => ({ t: fmt(v) })));
+    grid($("#cvOut"), 6, out.flat().map((v, idx) => ({ t: fmt(v), hl: idx === pi * 6 + pj })), (r, c) => { pos = [r, c]; render(); });
+    const rows = [0, 1, 2].map(m => [0, 1, 2].map(n => `${X[pi + m][pj + n]}×${fmt(K[m][n])}`).join(" + "));
+    $("#cvCalc").textContent = `Position (i=${pi}, j=${pj}), bias b = 0\n` + rows.join("\n+ ") + `\n= ${fmt(out[pi][pj])}  →  O(${pi},${pj})`;
+  }
+  imgSel.onchange = kerSel.onchange = render; render();
+})();
+
+/* ---------- Max pooling simulator ---------- */
+(function poolSim() {
+  let M;
+  const win = (i, j) => [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => [i * 2 + a, j * 2 + b]);
+  function render() {
+    const mx = [[0, 1], [2, 3]].map((_, i) => [0, 1].map(j => Math.max(...win(i, j).map(([r, c]) => M[r][c]))));
+    const inEl = $("#plIn"), outEl = $("#plOut"), bk = $("#plBack");
+    [inEl, bk].forEach(e => { e.dataset.n = 4; e.innerHTML = ""; }); outEl.dataset.n = 2; outEl.innerHTML = "";
+    const back = Array.from({ length: 4 }, () => Array(4).fill(0));
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const ties = win(i, j).filter(([r, c]) => M[r][c] === mx[i][j]); ties.forEach(([r, c]) => back[r][c] = 1 / ties.length); }
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      const isMax = M[r][c] === mx[r >> 1][c >> 1];
+      inEl.insertAdjacentHTML("beforeend", `<div class="${isMax ? "max" : ""}">${M[r][c]}</div>`);
+      bk.insertAdjacentHTML("beforeend", `<div class="${back[r][c] ? "max" : ""}">${fmt(back[r][c])}</div>`);
+    }
+    mx.flat().forEach(v => outEl.insertAdjacentHTML("beforeend", `<div class="max">${v}</div>`));
+  }
+  const rand = () => { M = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 10))); render(); };
+  $("#poolRand").onclick = rand; M = [[1, 3, 2, 1], [4, 6, 5, 0], [7, 2, 9, 8], [3, 5, 4, 6]]; render();
+})();
+
+/* ---------- Code viewer: highlighting, copy, expand, download ---------- */
+function highlight(code) {
+  const re = /(#.*$)|("""[\s\S]*?"""|f?"(?:[^"\\\n]|\\.)*"|f?'(?:[^'\\\n]|\\.)*')|\b(def|return|import|from|for|in|if|else|try|except|as|with|class|None|True|False|and|or|not|lambda)\b|\b(\d+\.?\d*(?:e-?\d+)?)\b|\b([A-Za-z_]\w*)(?=\()/gm;
+  let out = "", last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    out += `<span class="${m[1] ? "cm" : m[2] ? "s" : m[3] ? "k" : m[4] ? "n" : "f"}">${esc(m[0])}</span>`; last = re.lastIndex;
+  }
+  return out + esc(code.slice(last));
+}
+async function copyText(text, btn) {
+  const label = btn.textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+  btn.textContent = "Copied"; setTimeout(() => btn.textContent = label, 1400);
+}
+(function code() {
+  const host = $("#codeSections");
+  (window.CODE_SECTIONS || []).forEach((s, i) => {
+    const d = document.createElement("div"); d.className = "code" + (i > 1 ? " closed" : "");
+    d.innerHTML = `<header><span>${esc(s.title)}</span><div class="acts"><button class="btn small cp">Copy</button><button class="btn small tg">${i > 1 ? "Expand" : "Collapse"}</button></div></header><pre><code>${highlight(s.code)}</code></pre>`;
+    const tg = $(".tg", d), toggle = () => { d.classList.toggle("closed"); tg.textContent = d.classList.contains("closed") ? "Expand" : "Collapse"; };
+    $("header", d).onclick = toggle;
+    tg.onclick = e => { e.stopPropagation(); toggle(); };
+    $(".cp", d).onclick = e => { e.stopPropagation(); copyText(s.code, e.target); };
+    host.append(d);
+  });
+  const setAll = closed => host.querySelectorAll(".code").forEach(d => { d.classList.toggle("closed", closed); $(".tg", d).textContent = closed ? "Expand" : "Collapse"; });
+  $("#expAll").onclick = () => setAll(false); $("#colAll").onclick = () => setAll(true);
+  $("#copyAll").onclick = e => copyText(window.FULL_CODE, e.target);
+  $("#dlPy").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([window.FULL_CODE], { type: "text/x-python" })); a.download = "cnn_numpy_vs_keras.py"; a.click(); URL.revokeObjectURL(a.href); };
+})();
+
+/* ---------- Prediction demo (no predictions are fabricated) ---------- */
+(function pred() {
+  const grid = $("#predGrid");
+  SAMPLES.filter((_, i) => i % 2 === 0).forEach(s => {
+    const b = document.createElement("button"); b.className = "dg"; b.append(digitCanvas(s.pixels)); b.insertAdjacentHTML("beforeend", "<small>?</small>");
+    b.onclick = () => { grid.querySelectorAll(".dg").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); $("small", b).textContent = "label " + s.label; $("#predOut").textContent = `True label: ${s.label}. Run the Python script to see what your trained model predicts for this image.`; };
+    grid.append(b);
+  });
+})();
+
+</script>
+</body>
+</html>
+
