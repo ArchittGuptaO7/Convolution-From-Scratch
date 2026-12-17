@@ -10,6 +10,7 @@ The project focuses on understanding convolution, backpropagation, max pooling, 
 ## 1. Project Overview
 
 The objective is to implement a CNN from scratch using NumPy and compare it with an equivalent Keras implementation.
+link : [https://archittguptao7.github.io/Convolution-From-Scratch/deep-learning-cnn.html]
 
 ### Key Objectives
 
